@@ -1,6 +1,7 @@
 [package]
 name = "lau-electromagnetism"
-version = "0.1.0"
+version = "0.2.0"
+exclude = ["AGENT.md", "CLAUDE.md", "memory/", "target/"]
 edition = "2021"
 license = "MIT"
 description = "Classical electromagnetism library: Maxwell's equations, electrostatics, magnetostatics, EM waves, Lorentz force, and agent field interaction models"

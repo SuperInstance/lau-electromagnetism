@@ -12,3 +12,7 @@ pub mod agent_field;
 
 pub use vector::Vec3;
 pub use constants::*;
+
+#[doc = include_str!("../README.md")]
+#[cfg(doctest)]
+pub struct ReadmeDoctests;

@@ -36,7 +36,7 @@ impl EMWave {
     }
 
     pub fn verify_eb_ratio(&self) -> bool {
-        if self.amplitude_b.abs() < f64::EPSILON {
+        if self.amplitude_b == 0.0 {
             return false;
         }
         let ratio = self.amplitude_e / self.amplitude_b;
@@ -120,8 +120,8 @@ pub fn radiation_pressure_reflect(intensity: f64) -> f64 {
 pub fn verify_equal_energy_densities(e: f64, b: f64) -> bool {
     let u_e = electric_energy_density(e);
     let u_b = magnetic_energy_density(b);
-    if u_e.abs() < f64::EPSILON {
-        return u_b.abs() < 1e-10;
+    if u_e == 0.0 {
+        return u_b == 0.0;
     }
     (u_e - u_b).abs() / u_e < 1e-6
 }

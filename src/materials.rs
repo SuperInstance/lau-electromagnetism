@@ -21,12 +21,17 @@ impl Material {
     pub fn intrinsic_impedance(&self) -> f64 { (self.permeability() / self.permittivity()).sqrt() }
     pub fn wavelength_in_material(&self, lambda0: f64) -> f64 { lambda0 / self.refractive_index() }
 
+    /// Depth (m) at which a plane wave of `frequency` (Hz) falls by 1/e, valid
+    /// for any conductivity (S/m).
     pub fn skin_depth(&self, frequency: f64) -> f64 {
-        if self.conductivity.abs() < f64::EPSILON || frequency.abs() < f64::EPSILON {
+        if self.conductivity == 0.0 || frequency == 0.0 {
             return f64::INFINITY;
         }
         let omega = 2.0 * std::f64::consts::PI * frequency;
-        (2.0 / (omega * self.permeability() * self.conductivity)).sqrt()
+        let x = self.conductivity / (omega * self.permittivity());
+        // attenuation = omega sqrt(mu eps / 2) sqrt(sqrt(1 + x^2) - 1)
+        let root = x / (x.hypot(1.0) + 1.0).sqrt();
+        1.0 / (omega * (self.permeability() * self.permittivity() / 2.0).sqrt() * root)
     }
 
     pub fn is_dielectric(&self) -> bool { self.conductivity < 1e-10 }
@@ -54,11 +59,16 @@ pub fn b_from_h(mu_r: f64, h: f64) -> f64 { MU_0 * mu_r * h }
 pub fn polarization(epsilon_r: f64, e: f64) -> f64 { EPSILON_0 * (epsilon_r - 1.0) * e }
 
 /// Tangential E continuity: E₁ₜ = E₂ₜ
-pub fn tangential_e_continuity(e1_t: f64, e2_t: f64) -> bool { (e1_t - e2_t).abs() < 1e-10 }
+pub fn tangential_e_continuity(e1_t: f64, e2_t: f64) -> bool { equal_within_rounding(e1_t, e2_t) }
 
 /// Normal D continuity: ε₁E₁ₙ = ε₂E₂ₙ
+/// Equal to 9 digits, whatever the size of the values. NaN is never equal.
+fn equal_within_rounding(a: f64, b: f64) -> bool {
+    a == b || (a - b).abs() <= 1e-9 * a.abs().max(b.abs())
+}
+/// Holds only without free surface charge.
 pub fn normal_d_continuity(eps1: f64, e1_n: f64, eps2: f64, e2_n: f64) -> bool {
-    (eps1 * e1_n - eps2 * e2_n).abs() < 1e-10
+    equal_within_rounding(eps1 * e1_n, eps2 * e2_n)
 }
 
 #[cfg(test)]

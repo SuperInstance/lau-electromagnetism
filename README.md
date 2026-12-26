@@ -2,7 +2,9 @@
 
 A classical electromagnetism library in Rust. Maxwell's equations, Coulomb's law, Biot-Savart, Lorentz force, EM waves, potentials, capacitance, materials, and a novel **agent-field interaction** model — all built on `nalgebra` 3-vectors with full serde support.
 
-**90 tests** · MIT licensed · `nalgebra` + `serde` only.
+These are the standard closed-form results for idealised shapes (point charges, straight segments, ideal plates and solenoids, plane waves), in SI units. Maxwell's equations appear only as residual checks on values you supply: there is no field solver. The agent model is Coulomb forces between unit-mass points.
+
+MIT licensed · `nalgebra` + `serde` only.
 
 ---
 
@@ -41,7 +43,7 @@ The crate is organised into 11 modules:
 
 ## Key Idea
 
-This library treats classical EM as a **compute graph**: you compose point charges, wire elements, capacitor geometries, and material properties, then call functions that return exact analytical results (or numerical approximations where analytical solutions don't exist, e.g. Biot-Savart integration).
+This library treats classical EM as a **compute graph**: you compose point charges, wire elements, capacitor geometries, and material properties, then call functions that return closed-form results.
 
 The `agent_field` module extends this into an agent-based modelling paradigm: each agent carries an "influence charge" and a sensitivity, and agents interact via the same Coulomb fields — repulsion, attraction, and superposition all work. This lets you simulate crowd dynamics, social influence spreading, or any system that maps onto inverse-square-law interactions.
 
@@ -51,7 +53,8 @@ The `agent_field` module extends this into an agent-based modelling paradigm: ea
 
 ```toml
 [dependencies]
-lau-electromagnetism = "0.1"
+lau-electromagnetism = "0.2"
+nalgebra = "0.33"
 ```
 
 ### Dependencies
@@ -68,7 +71,7 @@ lau-electromagnetism = "0.1"
 ### Electrostatics
 
 ```rust
-use lau_electromagnetism::*;
+use lau_electromagnetism::electrostatics::*;
 use nalgebra::vector;
 
 let q1 = PointCharge::new(vector![0.0, 0.0, 0.0], 1e-6);
@@ -79,7 +82,8 @@ let force = coulomb_force(&q1, &q2);
 assert!(force.x < 0.0); // opposite charges attract
 
 // Electric field at a point from multiple charges
-let field = electric_field_superposition(&[q1, q2], vector![0.5, 0.0, 0.0]);
+let charges = [q1, q2];
+let field = electric_field_superposition(&charges, vector![0.5, 0.0, 0.0]);
 
 // Gauss's law: flux through a sphere
 let flux = electric_flux_sphere(&charges, 1.0);
@@ -88,6 +92,9 @@ let flux = electric_flux_sphere(&charges, 1.0);
 ### Magnetostatics
 
 ```rust
+use lau_electromagnetism::magnetostatics::*;
+use nalgebra::vector;
+
 let wire = WireElement::new(vector![0.0, 0.0, -1.0], vector![0.0, 0.0, 1.0], 1.0);
 let b_field = biot_savart_segment(&wire, vector![1.0, 0.0, 0.0]);
 
@@ -101,23 +108,29 @@ let b = solenoid_field(1000.0, 1.0);
 ### Lorentz Force & Boris Integrator
 
 ```rust
+use lau_electromagnetism::{lorentz::Particle, Vec3};
+use nalgebra::vector;
+
 let electron = Particle::electron(
     vector![0.0, 0.0, 0.0],
     vector![1e6, 0.0, 0.0],
 );
 let b = vector![0.0, 0.0, 1.0];
 
-// Boris pusher (energy-conserving)
+// Boris pusher: with no E field the speed is unchanged
 let mut p = electron;
 for _ in 0..100 {
     p = p.step_boris(&Vec3::zeros(), &b, 1e-9);
 }
-// Kinetic energy preserved to < 1%
+assert!((p.speed() - 1e6).abs() < 1.0);
 ```
 
 ### Agent Field Simulation
 
 ```rust
+use lau_electromagnetism::agent_field::{simulate_agent_interactions, Agent};
+use nalgebra::vector;
+
 let mut agents = vec![
     Agent::new("a1", vector![-1.0, 0.0, 0.0], 1.0, 1.0),
     Agent::new("a2", vector![ 1.0, 0.0, 0.0], 1.0, 1.0),
@@ -171,11 +184,11 @@ simulate_agent_interactions(&mut agents, 0.001, 100);
 
 | Function | Formula |
 |---|---|
-| `biot_savart_segment(wire, point)` | Numerical integration (100 segments) |
+| `biot_savart_segment(wire, point)` | Exact field of a straight segment |
 | `infinite_wire_field(I, d)` | B = μ₀I / (2πd) |
 | `loop_center_field(I, R)` | B = μ₀I / (2R) |
 | `solenoid_field(n, I)` | B = μ₀nI |
-| `magnetic_dipole_axial(m, z)` | B = (μ₀/4π) 2m / z³ |
+| `magnetic_dipole_axial(m, z)` | B = (μ₀/4π) 2m / \|z\|³ |
 
 ### `maxwell` module
 
@@ -196,8 +209,8 @@ Integral forms: `gauss_law_integral`, `faradays_law_integral`, `amperes_law_inte
 |---|---|
 | `lorentz_force(q, E, B, v)` | F = q(E + v × B) |
 | `cyclotron_radius(m, v, q, B)` | r = mv / (\|q\|B) |
-| `cyclotron_frequency(q, B, m)` | ω = \|q\|B / m |
-| `Particle::step_boris(E, B, dt)` | Boris pusher (symplectic, energy-conserving) |
+| `cyclotron_frequency(q, B, m)` | ω = \|q\|B / m (rad/s) |
+| `Particle::step_boris(E, B, dt)` | Boris pusher |
 | `Particle::electron(pos, vel)` | Convenience constructor |
 | `HelicalMotion::compute(...)` | Radius, frequency, pitch of helical orbit |
 
@@ -248,7 +261,7 @@ Supports `LinearY`, `LinearZ`, and `Circular(Handedness)` polarisation.
 | Type/Function | Description |
 |---|---|
 | `Agent` | id, position, influence_charge, sensitivity, velocity |
-| `FieldMap` | Grid of agents with field/potential sampling |
+| `FieldMap` | A set of agents with field/potential sampling at a point |
 | `simulate_agent_interactions(agents, dt, steps)` | N-body Coulomb simulation |
 | `interaction_energy(a, b)` | U = kq₁q₂/r |
 | `total_interaction_energy(agents)` | Sum of all pairwise energies |
@@ -261,15 +274,13 @@ Supports `LinearY`, `LinearZ`, and `Circular(Handedness)` polarisation.
 
 The library separates **pure functions** (given inputs, compute outputs) from **stateful types** (particles, agents, capacitors). This makes everything testable: every formula is checked against known analytical results.
 
-### Biot-Savart Numerical Integration
+### Biot-Savart for a segment
 
-For arbitrary wire segments, the library subdivides each `WireElement` into 100 straight segments and sums:
-
-```
-B_total = Σ (μ₀ / 4π) · I · (dl × r̂) / r²
+```text
+B = (μ₀I / 4πd) (cos θ₁ − cos θ₂) φ̂
 ```
 
-This converges well for smooth geometries. For the special cases (infinite wire, loop, solenoid), closed-form solutions are provided instead.
+where d is the distance to the wire's line. A closed loop is a sum of segments.
 
 ### Boris Pusher
 
@@ -279,11 +290,11 @@ The `Particle::step_boris` method implements the **Boris algorithm**, the gold-s
 2. Rotation from B field (exactly preserves |v|)
 3. Half-kick from E field
 
-This is **symplectic**: kinetic energy is conserved to machine precision over long runs, unlike naive Euler which spirals outward.
+With no E field the speed is kept to rounding error over long runs, unlike naive Euler which spirals outward. With an E field, energy is only approximately conserved, and the orbit phase has an error of order (ω dt)².
 
 ### Agent-Field Analogy
 
-The `agent_field` module maps each agent to a point charge. Agent–agent forces use the same `coulomb_force` function. This creates an N-body problem solved by direct summation (O(n²) per step). The `simulate_agent_interactions` function is a simple leapfrog integrator.
+The `agent_field` module maps each agent to a point charge. Agent–agent forces use the same `coulomb_force` function. This creates an N-body problem solved by direct summation (O(n²) per step). The `simulate_agent_interactions` function is a semi-implicit Euler integrator with unit mass.
 
 ---
 
@@ -300,7 +311,7 @@ The `agent_field` module maps each agent to a point charge. Agent–agent forces
 
 ### Coulomb's Law
 
-```
+```text
 F₁₂ = k · q₁q₂ / r² · r̂₁₂
 ```
 
@@ -308,7 +319,7 @@ where k = 1/(4πε₀) ≈ 8.988 × 10⁹ N·m²/C².
 
 ### Lorentz Force
 
-```
+```text
 F = q(E + v × B)
 ```
 
@@ -318,7 +329,7 @@ The magnetic force `qv × B` is always perpendicular to **v**, so it does no wor
 
 A charged particle in a uniform B field traces a circle (or helix if there's a velocity component along B):
 
-```
+```text
 r = mv / (|q|B)        (cyclotron radius)
 ω = |q|B / m           (cyclotron frequency)
 T = 2πm / (|q|B)       (cyclotron period)
@@ -326,7 +337,7 @@ T = 2πm / (|q|B)       (cyclotron period)
 
 ### Energy in Fields
 
-```
+```text
 u_E = ½ε₀E²            (electric energy density)
 u_B = B² / (2μ₀)       (magnetic energy density)
 ```
@@ -335,15 +346,15 @@ In an EM wave, u_E = u_B exactly (equipartition).
 
 ### Skin Depth
 
-```
-δ = √(2 / (ωμσ))
+```text
+δ = 1 / ( ω √(με/2) √(√(1 + (σ/ωε)²) − 1) )   ≈ √(2 / (ωμσ)) for good conductors
 ```
 
 where ω = 2πf, μ = μ₀μᵣ, σ = conductivity. Higher frequency → thinner skin depth → more surface confinement.
 
 ### Poynting Vector
 
-```
+```text
 S = (1/μ₀) E × B
 ```
 
@@ -353,7 +364,7 @@ Direction of energy flow. Time-averaged intensity: `I = E₀² / (2μ₀c)`.
 
 Given E, B, and time step dt:
 
-```
+```text
 v⁻ = vⁿ + (q/2m) E dt
 t  = (q/2m) B dt
 s  = 2t / (1 + |t|²)
@@ -366,6 +377,14 @@ xⁿ⁺¹ = xⁿ + vⁿ⁺¹ dt
 The key insight is the rotation step (v⁻ → v⁺): it exactly preserves |v| regardless of dt.
 
 ---
+
+## Conventions
+
+`Handedness::Right` for circular polarisation follows the optics convention (as seen looking toward the source), which is left-handed in the IEEE sense. ε₀ and μ₀ are the pre-2019 values; they differ from the current ones by about 5 parts in 10¹⁰.
+
+## Version history
+
+See CHANGELOG.md and crates.io.
 
 ## License
 

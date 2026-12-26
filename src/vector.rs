@@ -6,7 +6,7 @@ pub type Vec3 = nalgebra::Vector3<f64>;
 pub fn unit_vector(from: Vec3, to: Vec3) -> Vec3 {
     let diff = to - from;
     let norm = diff.norm();
-    if norm < f64::EPSILON {
+    if norm == 0.0 {
         Vec3::zeros()
     } else {
         diff.normalize()

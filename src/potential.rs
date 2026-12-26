@@ -3,8 +3,13 @@ use crate::vector::{distance, Vec3};
 
 /// Electric scalar potential from a point charge: V = kQ/r
 pub fn scalar_potential_point_charge(charge: f64, r: f64) -> f64 {
-    if r.abs() < f64::EPSILON {
-        return f64::INFINITY.signum() * charge;
+    // A distance cannot be negative.
+    if r < 0.0 {
+        return f64::NAN;
+    }
+    if r == 0.0 {
+        // +inf or -inf by the sign of the charge; undefined for none.
+        return charge * f64::INFINITY;
     }
     K_COULOMB * charge / r
 }

@@ -18,18 +18,19 @@ pub fn magnetic_force(charge: f64, velocity: &Vec3, b_field: &Vec3) -> Vec3 {
 
 /// Cyclotron radius: r = mv/(|q|B)
 pub fn cyclotron_radius(mass: f64, speed: f64, charge: f64, b_magnitude: f64) -> f64 {
-    if charge.abs() < f64::EPSILON || b_magnitude.abs() < f64::EPSILON {
+    // Exact zero only: an electron charge is far below f64::EPSILON.
+    if charge == 0.0 || b_magnitude == 0.0 {
         return f64::INFINITY;
     }
-    mass * speed / (charge.abs() * b_magnitude)
+    mass * speed / (charge * b_magnitude).abs()
 }
 
 /// Cyclotron frequency: ω = |q|B/m
 pub fn cyclotron_frequency(charge: f64, b_magnitude: f64, mass: f64) -> f64 {
-    if mass.abs() < f64::EPSILON {
+    if mass == 0.0 {
         return f64::INFINITY;
     }
-    charge.abs() * b_magnitude / mass
+    (charge * b_magnitude).abs() / mass
 }
 
 /// Cyclotron period: T = 2π/ω
@@ -94,7 +95,8 @@ impl HelicalMotion {
     pub fn compute(particle: &Particle, b_magnitude: f64, v_perp: f64, v_parallel: f64) -> Self {
         let r = cyclotron_radius(particle.mass, v_perp, particle.charge, b_magnitude);
         let f = cyclotron_frequency(particle.charge, b_magnitude, particle.mass);
-        let pitch = v_parallel / f;
+        // Distance along B in one period: `frequency` is angular (rad/s).
+        let pitch = v_parallel * 2.0 * std::f64::consts::PI / f;
         Self { radius: r, frequency: f, pitch }
     }
 }

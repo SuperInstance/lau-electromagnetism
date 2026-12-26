@@ -71,17 +71,19 @@ impl FieldMap {
     pub fn potential_at(&self, point: Vec3) -> f64 {
         self.agents.iter().map(|a| {
             let r = distance(a.position, point);
-            if r < f64::EPSILON { 0.0 } else { K_COULOMB * a.influence_charge / r }
+            crate::potential::scalar_potential_point_charge(a.influence_charge, r)
         }).sum()
     }
 }
 
 /// Simulate N-agent interactions.
-pub fn simulate_agent_interactions(agents: &mut Vec<Agent>, dt: f64, steps: usize) {
+pub fn simulate_agent_interactions(agents: &mut [Agent], dt: f64, steps: usize) {
     for _ in 0..steps {
-        let forces: Vec<Vec3> = agents.iter().map(|agent| {
-            let charges: Vec<PointCharge> = agents.iter()
-                .filter(|a| a.id != agent.id)
+        let forces: Vec<Vec3> = agents.iter().enumerate().map(|(i, agent)| {
+            // By position in the list: agents may share an id.
+            let charges: Vec<PointCharge> = agents.iter().enumerate()
+                .filter(|(j, _)| *j != i)
+                .map(|(_, a)| a)
                 .map(|a| a.as_charge())
                 .collect();
             let field = crate::electrostatics::electric_field_superposition(&charges, agent.position);
@@ -97,7 +99,11 @@ pub fn simulate_agent_interactions(agents: &mut Vec<Agent>, dt: f64, steps: usiz
 /// Interaction energy between two agents.
 pub fn interaction_energy(a: &Agent, b: &Agent) -> f64 {
     let r = distance(a.position, b.position);
-    if r < f64::EPSILON { 0.0 } else { K_COULOMB * a.influence_charge * b.influence_charge / r }
+    if r == 0.0 {
+        a.influence_charge * b.influence_charge * f64::INFINITY
+    } else {
+        K_COULOMB * a.influence_charge * b.influence_charge / r
+    }
 }
 
 /// Total interaction energy.

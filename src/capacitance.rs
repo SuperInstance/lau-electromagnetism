@@ -18,6 +18,9 @@ impl ParallelPlateCapacitor {
     }
 
     pub fn capacitance(&self) -> f64 {
+        if self.separation <= 0.0 {
+            return f64::NAN;
+        }
         EPSILON_0 * self.dielectric_k * self.area / self.separation
     }
 
@@ -48,6 +51,9 @@ impl SphericalCapacitor {
     }
 
     pub fn capacitance(&self) -> f64 {
+        if !(0.0..self.outer_radius).contains(&self.inner_radius) {
+            return f64::NAN;
+        }
         4.0 * std::f64::consts::PI * EPSILON_0 * self.dielectric_k
             * self.inner_radius * self.outer_radius
             / (self.outer_radius - self.inner_radius)
@@ -69,6 +75,9 @@ impl CylindricalCapacitor {
     }
 
     pub fn capacitance(&self) -> f64 {
+        if !(0.0..self.outer_radius).contains(&self.inner_radius) {
+            return f64::NAN;
+        }
         2.0 * std::f64::consts::PI * EPSILON_0 * self.dielectric_k * self.length
             / (self.outer_radius / self.inner_radius).ln()
     }
@@ -111,6 +120,9 @@ impl SolenoidInductor {
 
 /// Capacitors in series: 1/C = Σ 1/Cᵢ
 pub fn capacitors_series(capacitances: &[f64]) -> f64 {
+    if capacitances.is_empty() {
+        return f64::NAN;
+    }
     1.0 / capacitances.iter().map(|c| 1.0 / c).sum::<f64>()
 }
 
@@ -126,6 +138,9 @@ pub fn inductors_series(inductances: &[f64]) -> f64 {
 
 /// Inductors in parallel
 pub fn inductors_parallel(inductances: &[f64]) -> f64 {
+    if inductances.is_empty() {
+        return f64::NAN;
+    }
     1.0 / inductances.iter().map(|l| 1.0 / l).sum::<f64>()
 }
 
