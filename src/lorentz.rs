@@ -1,4 +1,4 @@
-use crate::constants::{E_CHARGE, ELECTRON_MASS, PROTON_MASS};
+use crate::constants::{ELECTRON_MASS, E_CHARGE, PROTON_MASS};
 use crate::vector::Vec3;
 
 /// Lorentz force: F = q(E + v × B)
@@ -49,7 +49,12 @@ pub struct Particle {
 
 impl Particle {
     pub fn new(charge: f64, mass: f64, position: Vec3, velocity: Vec3) -> Self {
-        Self { charge, mass, position, velocity }
+        Self {
+            charge,
+            mass,
+            position,
+            velocity,
+        }
     }
 
     pub fn electron(position: Vec3, velocity: Vec3) -> Self {
@@ -71,7 +76,12 @@ impl Particle {
         let v_plus = v_minus + v_prime.cross(&s_vec);
         let new_velocity = v_plus + 0.5 * qm * e_field * dt;
         let new_position = self.position + new_velocity * dt;
-        Particle { charge: self.charge, mass: self.mass, position: new_position, velocity: new_velocity }
+        Particle {
+            charge: self.charge,
+            mass: self.mass,
+            position: new_position,
+            velocity: new_velocity,
+        }
     }
 
     pub fn kinetic_energy(&self) -> f64 {
@@ -97,7 +107,11 @@ impl HelicalMotion {
         let f = cyclotron_frequency(particle.charge, b_magnitude, particle.mass);
         // Distance along B in one period: `frequency` is angular (rad/s).
         let pitch = v_parallel * 2.0 * std::f64::consts::PI / f;
-        Self { radius: r, frequency: f, pitch }
+        Self {
+            radius: r,
+            frequency: f,
+            pitch,
+        }
     }
 }
 

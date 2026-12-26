@@ -11,7 +11,11 @@ pub struct WireElement {
 
 impl WireElement {
     pub fn new(start: Vec3, end: Vec3, current: f64) -> Self {
-        Self { start, end, current }
+        Self {
+            start,
+            end,
+            current,
+        }
     }
 
     pub fn direction(&self) -> Vec3 {
@@ -136,11 +140,7 @@ mod tests {
 
     #[test]
     fn test_biot_savart_straight_wire() {
-        let wire = WireElement::new(
-            vector![0.0, 0.0, -1.0],
-            vector![0.0, 0.0, 1.0],
-            1.0,
-        );
+        let wire = WireElement::new(vector![0.0, 0.0, -1.0], vector![0.0, 0.0, 1.0], 1.0);
         let point = vector![1.0, 0.0, 0.0];
         let b = biot_savart_segment(&wire, point);
         assert!(b.norm() > 0.0);

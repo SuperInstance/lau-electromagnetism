@@ -16,7 +16,10 @@ pub fn scalar_potential_point_charge(charge: f64, r: f64) -> f64 {
 
 /// Potential from multiple charges (superposition).
 pub fn scalar_potential_superposition(charges: &[(Vec3, f64)], point: Vec3) -> f64 {
-    charges.iter().map(|(pos, q)| scalar_potential_point_charge(*q, distance(*pos, point))).sum()
+    charges
+        .iter()
+        .map(|(pos, q)| scalar_potential_point_charge(*q, distance(*pos, point)))
+        .sum()
 }
 
 /// Potential difference: ΔV = V(b) - V(a)
@@ -145,7 +148,11 @@ mod tests {
     fn test_potential_gradient() {
         let v_func = |p: Vec3| {
             let r = p.norm();
-            if r < 1e-10 { 0.0 } else { K_COULOMB * 1e-6 / r }
+            if r < 1e-10 {
+                0.0
+            } else {
+                K_COULOMB * 1e-6 / r
+            }
         };
         let grad = potential_gradient(&v_func, vector![1.0, 0.0, 0.0], 1e-6);
         let e = -grad;

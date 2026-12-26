@@ -1,7 +1,11 @@
 use lau_electromagnetism::capacitance::capacitors_series;
 use lau_electromagnetism::electrostatics::{coulomb_force, PointCharge};
-use lau_electromagnetism::lorentz::{cyclotron_frequency, cyclotron_radius, HelicalMotion, Particle};
-use lau_electromagnetism::magnetostatics::{biot_savart_segment, magnetic_dipole_axial, WireElement};
+use lau_electromagnetism::lorentz::{
+    cyclotron_frequency, cyclotron_radius, HelicalMotion, Particle,
+};
+use lau_electromagnetism::magnetostatics::{
+    biot_savart_segment, magnetic_dipole_axial, WireElement,
+};
 use lau_electromagnetism::materials::{normal_d_continuity, Material};
 use lau_electromagnetism::potential::scalar_potential_point_charge;
 use lau_electromagnetism::{Vec3, EPSILON_0, MU_0};
@@ -10,7 +14,10 @@ use lau_electromagnetism::{Vec3, EPSILON_0, MU_0};
 struct Rng(u64);
 impl Rng {
     fn f(&mut self) -> f64 {
-        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.0 = self
+            .0
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         (self.0 >> 11) as f64 / (1u64 << 52) as f64 - 1.0
     }
     fn v(&mut self) -> Vec3 {
@@ -56,7 +63,11 @@ fn biot_savart_matches_quadrature() {
     // Close to a short wire the field tends to the infinite-wire value.
     let wire = WireElement::new(Vec3::new(0.0, 0.0, -1.0), Vec3::new(0.0, 0.0, 1.0), 1.0);
     let got = biot_savart_segment(&wire, Vec3::new(1e-4, 0.0, 0.0));
-    assert!(near(got.y, MU_0 / (2.0 * std::f64::consts::PI * 1e-4), 1e-6));
+    assert!(near(
+        got.y,
+        MU_0 / (2.0 * std::f64::consts::PI * 1e-4),
+        1e-6
+    ));
 }
 
 #[test]

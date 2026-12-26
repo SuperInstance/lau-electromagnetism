@@ -1,17 +1,17 @@
-pub mod vector;
+pub mod agent_field;
+pub mod capacitance;
 pub mod constants;
 pub mod electrostatics;
-pub mod magnetostatics;
-pub mod maxwell;
-pub mod waves;
-pub mod potential;
-pub mod capacitance;
 pub mod lorentz;
+pub mod magnetostatics;
 pub mod materials;
-pub mod agent_field;
+pub mod maxwell;
+pub mod potential;
+pub mod vector;
+pub mod waves;
 
-pub use vector::Vec3;
 pub use constants::*;
+pub use vector::Vec3;
 
 #[doc = include_str!("../README.md")]
 #[cfg(doctest)]

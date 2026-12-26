@@ -10,11 +10,19 @@ pub struct ParallelPlateCapacitor {
 
 impl ParallelPlateCapacitor {
     pub fn new(area: f64, separation: f64) -> Self {
-        Self { area, separation, dielectric_k: 1.0 }
+        Self {
+            area,
+            separation,
+            dielectric_k: 1.0,
+        }
     }
 
     pub fn with_dielectric(area: f64, separation: f64, k: f64) -> Self {
-        Self { area, separation, dielectric_k: k }
+        Self {
+            area,
+            separation,
+            dielectric_k: k,
+        }
     }
 
     pub fn capacitance(&self) -> f64 {
@@ -47,15 +55,22 @@ pub struct SphericalCapacitor {
 
 impl SphericalCapacitor {
     pub fn new(a: f64, b: f64) -> Self {
-        Self { inner_radius: a, outer_radius: b, dielectric_k: 1.0 }
+        Self {
+            inner_radius: a,
+            outer_radius: b,
+            dielectric_k: 1.0,
+        }
     }
 
     pub fn capacitance(&self) -> f64 {
         if !(0.0..self.outer_radius).contains(&self.inner_radius) {
             return f64::NAN;
         }
-        4.0 * std::f64::consts::PI * EPSILON_0 * self.dielectric_k
-            * self.inner_radius * self.outer_radius
+        4.0 * std::f64::consts::PI
+            * EPSILON_0
+            * self.dielectric_k
+            * self.inner_radius
+            * self.outer_radius
             / (self.outer_radius - self.inner_radius)
     }
 }
@@ -71,7 +86,12 @@ pub struct CylindricalCapacitor {
 
 impl CylindricalCapacitor {
     pub fn new(a: f64, b: f64, length: f64) -> Self {
-        Self { inner_radius: a, outer_radius: b, length, dielectric_k: 1.0 }
+        Self {
+            inner_radius: a,
+            outer_radius: b,
+            length,
+            dielectric_k: 1.0,
+        }
     }
 
     pub fn capacitance(&self) -> f64 {
@@ -94,11 +114,21 @@ pub struct SolenoidInductor {
 
 impl SolenoidInductor {
     pub fn new(turns: f64, length: f64, area: f64) -> Self {
-        Self { turns, length, area, core_mu_r: 1.0 }
+        Self {
+            turns,
+            length,
+            area,
+            core_mu_r: 1.0,
+        }
     }
 
     pub fn with_core(turns: f64, length: f64, area: f64, mu_r: f64) -> Self {
-        Self { turns, length, area, core_mu_r: mu_r }
+        Self {
+            turns,
+            length,
+            area,
+            core_mu_r: mu_r,
+        }
     }
 
     pub fn inductance(&self) -> f64 {

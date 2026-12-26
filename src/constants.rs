@@ -1,4 +1,3 @@
-
 /// Vacuum permittivity (F/m)
 pub const EPSILON_0: f64 = 8.854187817e-12;
 

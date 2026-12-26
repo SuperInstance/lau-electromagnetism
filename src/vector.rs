@@ -1,4 +1,3 @@
-
 /// Type alias for 3D vectors used throughout the crate.
 pub type Vec3 = nalgebra::Vector3<f64>;
 

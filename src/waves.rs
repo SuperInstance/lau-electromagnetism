@@ -14,13 +14,23 @@ impl EMWave {
     pub fn from_frequency(f: f64, amplitude_e: f64) -> Self {
         let wavelength = C / f;
         let amplitude_b = amplitude_e / C;
-        Self { frequency: f, wavelength, amplitude_e, amplitude_b }
+        Self {
+            frequency: f,
+            wavelength,
+            amplitude_e,
+            amplitude_b,
+        }
     }
 
     pub fn from_wavelength(lambda: f64, amplitude_e: f64) -> Self {
         let frequency = C / lambda;
         let amplitude_b = amplitude_e / C;
-        Self { frequency, wavelength: lambda, amplitude_e, amplitude_b }
+        Self {
+            frequency,
+            wavelength: lambda,
+            amplitude_e,
+            amplitude_b,
+        }
     }
 
     pub fn angular_frequency(&self) -> f64 {
@@ -49,8 +59,16 @@ impl EMWave {
             Polarization::LinearY => Vec3::new(0.0, self.amplitude_e * phase.cos(), 0.0),
             Polarization::LinearZ => Vec3::new(0.0, 0.0, self.amplitude_e * phase.cos()),
             Polarization::Circular(direction) => {
-                let dir = if *direction == Handedness::Right { 1.0 } else { -1.0 };
-                Vec3::new(0.0, self.amplitude_e * phase.cos(), dir * self.amplitude_e * phase.sin())
+                let dir = if *direction == Handedness::Right {
+                    1.0
+                } else {
+                    -1.0
+                };
+                Vec3::new(
+                    0.0,
+                    self.amplitude_e * phase.cos(),
+                    dir * self.amplitude_e * phase.sin(),
+                )
             }
         }
     }
@@ -61,8 +79,16 @@ impl EMWave {
             Polarization::LinearY => Vec3::new(0.0, 0.0, self.amplitude_b * phase.cos()),
             Polarization::LinearZ => Vec3::new(0.0, -self.amplitude_b * phase.cos(), 0.0),
             Polarization::Circular(direction) => {
-                let dir = if *direction == Handedness::Right { 1.0 } else { -1.0 };
-                Vec3::new(0.0, -dir * self.amplitude_b * phase.sin(), self.amplitude_b * phase.cos())
+                let dir = if *direction == Handedness::Right {
+                    1.0
+                } else {
+                    -1.0
+                };
+                Vec3::new(
+                    0.0,
+                    -dir * self.amplitude_b * phase.sin(),
+                    self.amplitude_b * phase.cos(),
+                )
             }
         }
     }
