@@ -1,5 +1,5 @@
 use crate::constants::K_COULOMB;
-use crate::electrostatics::{PointCharge, electric_field_point};
+use crate::electrostatics::{electric_field_point, PointCharge};
 use crate::vector::{distance, Vec3};
 
 /// An agent as a charged entity in an EM field analogy.
@@ -14,7 +14,13 @@ pub struct Agent {
 
 impl Agent {
     pub fn new(id: &str, position: Vec3, influence_charge: f64, sensitivity: f64) -> Self {
-        Self { id: id.to_string(), position, influence_charge, sensitivity, velocity: Vec3::zeros() }
+        Self {
+            id: id.to_string(),
+            position,
+            influence_charge,
+            sensitivity,
+            velocity: Vec3::zeros(),
+        }
     }
 
     pub fn as_charge(&self) -> PointCharge {
@@ -32,7 +38,8 @@ impl Agent {
     }
 
     pub fn total_field(&self, agents: &[Agent]) -> Vec3 {
-        let charges: Vec<PointCharge> = agents.iter()
+        let charges: Vec<PointCharge> = agents
+            .iter()
             .filter(|a| a.id != self.id)
             .map(|a| a.as_charge())
             .collect();
@@ -60,7 +67,12 @@ pub struct FieldMap {
 
 impl FieldMap {
     pub fn new(agents: Vec<Agent>, bounds_min: Vec3, bounds_max: Vec3, resolution: usize) -> Self {
-        Self { agents, bounds_min, bounds_max, resolution }
+        Self {
+            agents,
+            bounds_min,
+            bounds_max,
+            resolution,
+        }
     }
 
     pub fn field_at(&self, point: Vec3) -> Vec3 {
@@ -69,24 +81,36 @@ impl FieldMap {
     }
 
     pub fn potential_at(&self, point: Vec3) -> f64 {
-        self.agents.iter().map(|a| {
-            let r = distance(a.position, point);
-            if r < f64::EPSILON { 0.0 } else { K_COULOMB * a.influence_charge / r }
-        }).sum()
+        self.agents
+            .iter()
+            .map(|a| {
+                let r = distance(a.position, point);
+                crate::potential::scalar_potential_point_charge(a.influence_charge, r)
+            })
+            .sum()
     }
 }
 
 /// Simulate N-agent interactions.
-pub fn simulate_agent_interactions(agents: &mut Vec<Agent>, dt: f64, steps: usize) {
+pub fn simulate_agent_interactions(agents: &mut [Agent], dt: f64, steps: usize) {
     for _ in 0..steps {
-        let forces: Vec<Vec3> = agents.iter().map(|agent| {
-            let charges: Vec<PointCharge> = agents.iter()
-                .filter(|a| a.id != agent.id)
-                .map(|a| a.as_charge())
-                .collect();
-            let field = crate::electrostatics::electric_field_superposition(&charges, agent.position);
-            agent.influence_charge * agent.sensitivity * field
-        }).collect();
+        let forces: Vec<Vec3> = agents
+            .iter()
+            .enumerate()
+            .map(|(i, agent)| {
+                // By position in the list: agents may share an id.
+                let charges: Vec<PointCharge> = agents
+                    .iter()
+                    .enumerate()
+                    .filter(|(j, _)| *j != i)
+                    .map(|(_, a)| a)
+                    .map(|a| a.as_charge())
+                    .collect();
+                let field =
+                    crate::electrostatics::electric_field_superposition(&charges, agent.position);
+                agent.influence_charge * agent.sensitivity * field
+            })
+            .collect();
         for (agent, force) in agents.iter_mut().zip(forces.iter()) {
             agent.velocity += force * dt;
             agent.position += agent.velocity * dt;
@@ -97,7 +121,11 @@ pub fn simulate_agent_interactions(agents: &mut Vec<Agent>, dt: f64, steps: usiz
 /// Interaction energy between two agents.
 pub fn interaction_energy(a: &Agent, b: &Agent) -> f64 {
     let r = distance(a.position, b.position);
-    if r < f64::EPSILON { 0.0 } else { K_COULOMB * a.influence_charge * b.influence_charge / r }
+    if r == 0.0 {
+        a.influence_charge * b.influence_charge * f64::INFINITY
+    } else {
+        K_COULOMB * a.influence_charge * b.influence_charge / r
+    }
 }
 
 /// Total interaction energy.
@@ -140,14 +168,24 @@ mod tests {
     #[test]
     fn test_field_map() {
         let agents = vec![Agent::new("a1", vector![0.0, 0.0, 0.0], 1e-6, 1.0)];
-        let fm = FieldMap::new(agents, vector![-1.0, -1.0, -1.0], vector![1.0, 1.0, 1.0], 10);
+        let fm = FieldMap::new(
+            agents,
+            vector![-1.0, -1.0, -1.0],
+            vector![1.0, 1.0, 1.0],
+            10,
+        );
         assert!(fm.field_at(vector![0.5, 0.0, 0.0]).norm() > 0.0);
     }
 
     #[test]
     fn test_field_map_potential() {
         let agents = vec![Agent::new("a1", vector![0.0, 0.0, 0.0], 1e-6, 1.0)];
-        let fm = FieldMap::new(agents, vector![-1.0, -1.0, -1.0], vector![1.0, 1.0, 1.0], 10);
+        let fm = FieldMap::new(
+            agents,
+            vector![-1.0, -1.0, -1.0],
+            vector![1.0, 1.0, 1.0],
+            10,
+        );
         assert!(fm.potential_at(vector![1.0, 0.0, 0.0]) > 0.0);
     }
 

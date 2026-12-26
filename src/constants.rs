@@ -1,4 +1,3 @@
-
 /// Vacuum permittivity (F/m)
 pub const EPSILON_0: f64 = 8.854187817e-12;
 
@@ -43,7 +42,7 @@ mod tests {
 
     #[test]
     fn test_coulomb_constant() {
-        let expected = 8.987_551_787_368_176_4e9;
+        let expected = 8.987_551_787_368_176e9;
         assert!((K_COULOMB - expected).abs() / expected < 1e-6);
     }
 

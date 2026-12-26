@@ -1,4 +1,4 @@
-use crate::constants::{E_CHARGE, ELECTRON_MASS, PROTON_MASS};
+use crate::constants::{ELECTRON_MASS, E_CHARGE, PROTON_MASS};
 use crate::vector::Vec3;
 
 /// Lorentz force: F = q(E + v × B)
@@ -18,18 +18,19 @@ pub fn magnetic_force(charge: f64, velocity: &Vec3, b_field: &Vec3) -> Vec3 {
 
 /// Cyclotron radius: r = mv/(|q|B)
 pub fn cyclotron_radius(mass: f64, speed: f64, charge: f64, b_magnitude: f64) -> f64 {
-    if charge.abs() < f64::EPSILON || b_magnitude.abs() < f64::EPSILON {
+    // Exact zero only: an electron charge is far below f64::EPSILON.
+    if charge == 0.0 || b_magnitude == 0.0 {
         return f64::INFINITY;
     }
-    mass * speed / (charge.abs() * b_magnitude)
+    mass * speed / (charge * b_magnitude).abs()
 }
 
 /// Cyclotron frequency: ω = |q|B/m
 pub fn cyclotron_frequency(charge: f64, b_magnitude: f64, mass: f64) -> f64 {
-    if mass.abs() < f64::EPSILON {
+    if mass == 0.0 {
         return f64::INFINITY;
     }
-    charge.abs() * b_magnitude / mass
+    (charge * b_magnitude).abs() / mass
 }
 
 /// Cyclotron period: T = 2π/ω
@@ -48,7 +49,12 @@ pub struct Particle {
 
 impl Particle {
     pub fn new(charge: f64, mass: f64, position: Vec3, velocity: Vec3) -> Self {
-        Self { charge, mass, position, velocity }
+        Self {
+            charge,
+            mass,
+            position,
+            velocity,
+        }
     }
 
     pub fn electron(position: Vec3, velocity: Vec3) -> Self {
@@ -70,7 +76,12 @@ impl Particle {
         let v_plus = v_minus + v_prime.cross(&s_vec);
         let new_velocity = v_plus + 0.5 * qm * e_field * dt;
         let new_position = self.position + new_velocity * dt;
-        Particle { charge: self.charge, mass: self.mass, position: new_position, velocity: new_velocity }
+        Particle {
+            charge: self.charge,
+            mass: self.mass,
+            position: new_position,
+            velocity: new_velocity,
+        }
     }
 
     pub fn kinetic_energy(&self) -> f64 {
@@ -94,8 +105,13 @@ impl HelicalMotion {
     pub fn compute(particle: &Particle, b_magnitude: f64, v_perp: f64, v_parallel: f64) -> Self {
         let r = cyclotron_radius(particle.mass, v_perp, particle.charge, b_magnitude);
         let f = cyclotron_frequency(particle.charge, b_magnitude, particle.mass);
-        let pitch = v_parallel / f;
-        Self { radius: r, frequency: f, pitch }
+        // Distance along B in one period: `frequency` is angular (rad/s).
+        let pitch = v_parallel * 2.0 * std::f64::consts::PI / f;
+        Self {
+            radius: r,
+            frequency: f,
+            pitch,
+        }
     }
 }
 

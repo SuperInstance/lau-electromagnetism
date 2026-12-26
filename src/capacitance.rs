@@ -10,14 +10,25 @@ pub struct ParallelPlateCapacitor {
 
 impl ParallelPlateCapacitor {
     pub fn new(area: f64, separation: f64) -> Self {
-        Self { area, separation, dielectric_k: 1.0 }
+        Self {
+            area,
+            separation,
+            dielectric_k: 1.0,
+        }
     }
 
     pub fn with_dielectric(area: f64, separation: f64, k: f64) -> Self {
-        Self { area, separation, dielectric_k: k }
+        Self {
+            area,
+            separation,
+            dielectric_k: k,
+        }
     }
 
     pub fn capacitance(&self) -> f64 {
+        if self.separation <= 0.0 {
+            return f64::NAN;
+        }
         EPSILON_0 * self.dielectric_k * self.area / self.separation
     }
 
@@ -44,12 +55,22 @@ pub struct SphericalCapacitor {
 
 impl SphericalCapacitor {
     pub fn new(a: f64, b: f64) -> Self {
-        Self { inner_radius: a, outer_radius: b, dielectric_k: 1.0 }
+        Self {
+            inner_radius: a,
+            outer_radius: b,
+            dielectric_k: 1.0,
+        }
     }
 
     pub fn capacitance(&self) -> f64 {
-        4.0 * std::f64::consts::PI * EPSILON_0 * self.dielectric_k
-            * self.inner_radius * self.outer_radius
+        if !(0.0..self.outer_radius).contains(&self.inner_radius) {
+            return f64::NAN;
+        }
+        4.0 * std::f64::consts::PI
+            * EPSILON_0
+            * self.dielectric_k
+            * self.inner_radius
+            * self.outer_radius
             / (self.outer_radius - self.inner_radius)
     }
 }
@@ -65,10 +86,18 @@ pub struct CylindricalCapacitor {
 
 impl CylindricalCapacitor {
     pub fn new(a: f64, b: f64, length: f64) -> Self {
-        Self { inner_radius: a, outer_radius: b, length, dielectric_k: 1.0 }
+        Self {
+            inner_radius: a,
+            outer_radius: b,
+            length,
+            dielectric_k: 1.0,
+        }
     }
 
     pub fn capacitance(&self) -> f64 {
+        if !(0.0..self.outer_radius).contains(&self.inner_radius) {
+            return f64::NAN;
+        }
         2.0 * std::f64::consts::PI * EPSILON_0 * self.dielectric_k * self.length
             / (self.outer_radius / self.inner_radius).ln()
     }
@@ -85,11 +114,21 @@ pub struct SolenoidInductor {
 
 impl SolenoidInductor {
     pub fn new(turns: f64, length: f64, area: f64) -> Self {
-        Self { turns, length, area, core_mu_r: 1.0 }
+        Self {
+            turns,
+            length,
+            area,
+            core_mu_r: 1.0,
+        }
     }
 
     pub fn with_core(turns: f64, length: f64, area: f64, mu_r: f64) -> Self {
-        Self { turns, length, area, core_mu_r: mu_r }
+        Self {
+            turns,
+            length,
+            area,
+            core_mu_r: mu_r,
+        }
     }
 
     pub fn inductance(&self) -> f64 {
@@ -111,6 +150,9 @@ impl SolenoidInductor {
 
 /// Capacitors in series: 1/C = Σ 1/Cᵢ
 pub fn capacitors_series(capacitances: &[f64]) -> f64 {
+    if capacitances.is_empty() {
+        return f64::NAN;
+    }
     1.0 / capacitances.iter().map(|c| 1.0 / c).sum::<f64>()
 }
 
@@ -126,6 +168,9 @@ pub fn inductors_series(inductances: &[f64]) -> f64 {
 
 /// Inductors in parallel
 pub fn inductors_parallel(inductances: &[f64]) -> f64 {
+    if inductances.is_empty() {
+        return f64::NAN;
+    }
     1.0 / inductances.iter().map(|l| 1.0 / l).sum::<f64>()
 }
 

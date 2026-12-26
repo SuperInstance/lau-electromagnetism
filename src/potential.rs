@@ -3,15 +3,23 @@ use crate::vector::{distance, Vec3};
 
 /// Electric scalar potential from a point charge: V = kQ/r
 pub fn scalar_potential_point_charge(charge: f64, r: f64) -> f64 {
-    if r.abs() < f64::EPSILON {
-        return f64::INFINITY.signum() * charge;
+    // A distance cannot be negative.
+    if r < 0.0 {
+        return f64::NAN;
+    }
+    if r == 0.0 {
+        // +inf or -inf by the sign of the charge; undefined for none.
+        return charge * f64::INFINITY;
     }
     K_COULOMB * charge / r
 }
 
 /// Potential from multiple charges (superposition).
 pub fn scalar_potential_superposition(charges: &[(Vec3, f64)], point: Vec3) -> f64 {
-    charges.iter().map(|(pos, q)| scalar_potential_point_charge(*q, distance(*pos, point))).sum()
+    charges
+        .iter()
+        .map(|(pos, q)| scalar_potential_point_charge(*q, distance(*pos, point)))
+        .sum()
 }
 
 /// Potential difference: ΔV = V(b) - V(a)
@@ -140,7 +148,11 @@ mod tests {
     fn test_potential_gradient() {
         let v_func = |p: Vec3| {
             let r = p.norm();
-            if r < 1e-10 { 0.0 } else { K_COULOMB * 1e-6 / r }
+            if r < 1e-10 {
+                0.0
+            } else {
+                K_COULOMB * 1e-6 / r
+            }
         };
         let grad = potential_gradient(&v_func, vector![1.0, 0.0, 0.0], 1e-6);
         let e = -grad;

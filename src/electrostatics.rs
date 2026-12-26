@@ -18,8 +18,9 @@ impl PointCharge {
 /// F = k * q1 * q2 / r² * r̂₁₂
 pub fn coulomb_force(q1: &PointCharge, q2: &PointCharge) -> Vec3 {
     let r = distance(q1.position, q2.position);
-    if r < f64::EPSILON {
-        return Vec3::zeros();
+    if r == 0.0 {
+        // Two point charges in one place: the force and field are undefined.
+        return Vec3::from_element(f64::NAN);
     }
     let magnitude = K_COULOMB * q1.charge * q2.charge / (r * r);
     // Force direction: from q1 to q2 (repulsive for same-sign charges)
@@ -31,8 +32,9 @@ pub fn coulomb_force(q1: &PointCharge, q2: &PointCharge) -> Vec3 {
 /// E = k * q / r² * r̂
 pub fn electric_field_point(charge: &PointCharge, point: Vec3) -> Vec3 {
     let r = distance(charge.position, point);
-    if r < f64::EPSILON {
-        return Vec3::zeros();
+    if r == 0.0 {
+        // Two point charges in one place: the force and field are undefined.
+        return Vec3::from_element(f64::NAN);
     }
     let magnitude = K_COULOMB * charge.charge / (r * r);
     let direction = unit_vector(charge.position, point);

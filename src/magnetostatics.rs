@@ -11,7 +11,11 @@ pub struct WireElement {
 
 impl WireElement {
     pub fn new(start: Vec3, end: Vec3, current: f64) -> Self {
-        Self { start, end, current }
+        Self {
+            start,
+            end,
+            current,
+        }
     }
 
     pub fn direction(&self) -> Vec3 {
@@ -32,31 +36,36 @@ impl WireElement {
     }
 }
 
-/// Biot-Savart law: compute magnetic field at `point` from a wire element.
+/// Field (tesla) of a straight segment carrying a steady current, from the
+/// exact integral of the Biot-Savart law. NaN at a point on the segment.
 pub fn biot_savart_segment(wire: &WireElement, point: Vec3) -> Vec3 {
     let dl = wire.end - wire.start;
-    let n_segments = 100;
-    let mut total_field = Vec3::zeros();
-
-    for i in 0..n_segments {
-        let t0 = i as f64 / n_segments as f64;
-        let t1 = (i + 1) as f64 / n_segments as f64;
-        let seg_start = wire.start + t0 * dl;
-        let seg_end = wire.start + t1 * dl;
-        let seg_dl = seg_end - seg_start;
-        let seg_mid = (seg_start + seg_end) / 2.0;
-
-        let r_vec = point - seg_mid;
-        let r = r_vec.norm();
-        if r < f64::EPSILON {
-            continue;
-        }
-        let r_hat = r_vec / r;
-        let cross = seg_dl.cross(&r_hat);
-        total_field += (MU_0 / (4.0 * std::f64::consts::PI)) * wire.current * cross / (r * r);
+    let length = dl.norm();
+    if length == 0.0 {
+        return Vec3::zeros();
     }
-
-    total_field
+    let n = dl / length;
+    let from_start = point - wire.start;
+    let along = from_start.dot(&n);
+    let perp = from_start - along * n;
+    let d2 = perp.norm_squared();
+    let beyond = along - length;
+    if d2 == 0.0 {
+        return if along >= 0.0 && beyond <= 0.0 {
+            Vec3::from_element(f64::NAN)
+        } else {
+            Vec3::zeros()
+        };
+    }
+    let (r1, r2) = (along.hypot(d2.sqrt()), beyond.hypot(d2.sqrt()));
+    let (c1, c2) = (along / r1, beyond / r2);
+    // (c1 - c2) / d^2, rewritten where the two nearly cancel.
+    let factor = if c1 * c2 > 0.0 {
+        (1.0 / (r2 * r2) - 1.0 / (r1 * r1)) / (c1 + c2)
+    } else {
+        (c1 - c2) / d2
+    };
+    (MU_0 / (4.0 * std::f64::consts::PI)) * wire.current * factor * n.cross(&perp)
 }
 
 /// Magnetic field from an infinite straight wire at perpendicular distance d.
@@ -78,10 +87,10 @@ pub fn amperes_law_circular(current: f64, _radius: f64) -> f64 {
 
 /// Magnetic field from a magnetic dipole on axis.
 pub fn magnetic_dipole_axial(moment: f64, z: f64) -> f64 {
-    if z.abs() < f64::EPSILON {
+    if z == 0.0 {
         return f64::INFINITY;
     }
-    (MU_0 / (4.0 * std::f64::consts::PI)) * 2.0 * moment / (z * z * z)
+    (MU_0 / (4.0 * std::f64::consts::PI)) * 2.0 * moment / (z * z * z).abs()
 }
 
 /// Solenoid field: B = μ₀ n I
@@ -131,11 +140,7 @@ mod tests {
 
     #[test]
     fn test_biot_savart_straight_wire() {
-        let wire = WireElement::new(
-            vector![0.0, 0.0, -1.0],
-            vector![0.0, 0.0, 1.0],
-            1.0,
-        );
+        let wire = WireElement::new(vector![0.0, 0.0, -1.0], vector![0.0, 0.0, 1.0], 1.0);
         let point = vector![1.0, 0.0, 0.0];
         let b = biot_savart_segment(&wire, point);
         assert!(b.norm() > 0.0);

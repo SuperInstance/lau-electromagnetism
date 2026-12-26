@@ -14,13 +14,23 @@ impl EMWave {
     pub fn from_frequency(f: f64, amplitude_e: f64) -> Self {
         let wavelength = C / f;
         let amplitude_b = amplitude_e / C;
-        Self { frequency: f, wavelength, amplitude_e, amplitude_b }
+        Self {
+            frequency: f,
+            wavelength,
+            amplitude_e,
+            amplitude_b,
+        }
     }
 
     pub fn from_wavelength(lambda: f64, amplitude_e: f64) -> Self {
         let frequency = C / lambda;
         let amplitude_b = amplitude_e / C;
-        Self { frequency, wavelength: lambda, amplitude_e, amplitude_b }
+        Self {
+            frequency,
+            wavelength: lambda,
+            amplitude_e,
+            amplitude_b,
+        }
     }
 
     pub fn angular_frequency(&self) -> f64 {
@@ -36,7 +46,7 @@ impl EMWave {
     }
 
     pub fn verify_eb_ratio(&self) -> bool {
-        if self.amplitude_b.abs() < f64::EPSILON {
+        if self.amplitude_b == 0.0 {
             return false;
         }
         let ratio = self.amplitude_e / self.amplitude_b;
@@ -49,8 +59,16 @@ impl EMWave {
             Polarization::LinearY => Vec3::new(0.0, self.amplitude_e * phase.cos(), 0.0),
             Polarization::LinearZ => Vec3::new(0.0, 0.0, self.amplitude_e * phase.cos()),
             Polarization::Circular(direction) => {
-                let dir = if *direction == Handedness::Right { 1.0 } else { -1.0 };
-                Vec3::new(0.0, self.amplitude_e * phase.cos(), dir * self.amplitude_e * phase.sin())
+                let dir = if *direction == Handedness::Right {
+                    1.0
+                } else {
+                    -1.0
+                };
+                Vec3::new(
+                    0.0,
+                    self.amplitude_e * phase.cos(),
+                    dir * self.amplitude_e * phase.sin(),
+                )
             }
         }
     }
@@ -61,8 +79,16 @@ impl EMWave {
             Polarization::LinearY => Vec3::new(0.0, 0.0, self.amplitude_b * phase.cos()),
             Polarization::LinearZ => Vec3::new(0.0, -self.amplitude_b * phase.cos(), 0.0),
             Polarization::Circular(direction) => {
-                let dir = if *direction == Handedness::Right { 1.0 } else { -1.0 };
-                Vec3::new(0.0, -dir * self.amplitude_b * phase.sin(), self.amplitude_b * phase.cos())
+                let dir = if *direction == Handedness::Right {
+                    1.0
+                } else {
+                    -1.0
+                };
+                Vec3::new(
+                    0.0,
+                    -dir * self.amplitude_b * phase.sin(),
+                    self.amplitude_b * phase.cos(),
+                )
             }
         }
     }
@@ -120,8 +146,8 @@ pub fn radiation_pressure_reflect(intensity: f64) -> f64 {
 pub fn verify_equal_energy_densities(e: f64, b: f64) -> bool {
     let u_e = electric_energy_density(e);
     let u_b = magnetic_energy_density(b);
-    if u_e.abs() < f64::EPSILON {
-        return u_b.abs() < 1e-10;
+    if u_e == 0.0 {
+        return u_b == 0.0;
     }
     (u_e - u_b).abs() / u_e < 1e-6
 }
