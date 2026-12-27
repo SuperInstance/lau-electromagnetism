@@ -85,10 +85,12 @@ pub fn amperes_law_circular(current: f64, _radius: f64) -> f64 {
     MU_0 * current
 }
 
-/// Magnetic field from a magnetic dipole on axis.
+/// Axial field component (tesla, along the moment) of a point magnetic dipole
+/// on its axis: B = (μ₀/4π) 2m/|z|³. Same sign on both sides; at z = 0 it is
+/// ±∞ with the sign of `moment` (NaN for a zero moment).
 pub fn magnetic_dipole_axial(moment: f64, z: f64) -> f64 {
     if z == 0.0 {
-        return f64::INFINITY;
+        return moment * f64::INFINITY;
     }
     (MU_0 / (4.0 * std::f64::consts::PI)) * 2.0 * moment / (z * z * z).abs()
 }

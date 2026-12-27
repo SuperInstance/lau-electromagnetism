@@ -101,16 +101,18 @@ pub fn polarization(epsilon_r: f64, e: f64) -> f64 {
     EPSILON_0 * (epsilon_r - 1.0) * e
 }
 
-/// Tangential E continuity: E₁ₜ = E₂ₜ
+/// Tangential E continuity: E₁ₜ = E₂ₜ (relative tolerance 1e-9).
 pub fn tangential_e_continuity(e1_t: f64, e2_t: f64) -> bool {
     equal_within_rounding(e1_t, e2_t)
 }
 
-/// Normal D continuity: ε₁E₁ₙ = ε₂E₂ₙ
-/// Equal to 9 digits, whatever the size of the values. NaN is never equal.
+/// Equal to 9 digits, whatever the size of the values. NaN is never equal;
+/// an infinity equals only the same infinity.
 fn equal_within_rounding(a: f64, b: f64) -> bool {
-    a == b || (a - b).abs() <= 1e-9 * a.abs().max(b.abs())
+    a == b || ((a - b).abs() <= 1e-9 * a.abs().max(b.abs()) && a.is_finite() && b.is_finite())
 }
+
+/// Normal D continuity: ε₁E₁ₙ = ε₂E₂ₙ (relative tolerance 1e-9).
 /// Holds only without free surface charge.
 pub fn normal_d_continuity(eps1: f64, e1_n: f64, eps2: f64, e2_n: f64) -> bool {
     equal_within_rounding(eps1 * e1_n, eps2 * e2_n)

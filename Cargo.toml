@@ -1,11 +1,15 @@
 [package]
 name = "lau-electromagnetism"
-version = "0.2.0"
-exclude = ["AGENT.md", "CLAUDE.md", "memory/", "target/"]
+version = "0.2.1"
+exclude = ["AGENT.md", "CLAUDE.md", "REPORT.md", "memory/", "target/"]
 edition = "2021"
 license = "MIT"
-description = "Classical electromagnetism library: Maxwell's equations, electrostatics, magnetostatics, EM waves, Lorentz force, and agent field interaction models"
+description = "Closed-form classical electromagnetism in SI units: Coulomb, Biot-Savart, Maxwell residual checks, plane waves, Lorentz force with a Boris pusher, and a labelled agent-as-charge analogy"
 repository = "https://github.com/SuperInstance/lau-electromagnetism"
+documentation = "https://docs.rs/lau-electromagnetism"
+readme = "README.md"
+keywords = ["electromagnetism", "physics", "biot-savart", "maxwell", "lorentz-force"]
+categories = ["science", "simulation"]
 
 [dependencies]
 nalgebra = { version = "0.33", features = ["serde-serialize"] }

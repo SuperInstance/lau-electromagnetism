@@ -1,3 +1,10 @@
+//! Agent-as-charge **analogy**. This is not physics: "agents" are unit-mass
+//! points that push on each other with Coulomb's inverse-square law, scaled
+//! by `K_COULOMB`. Nothing here is derived from, or validated against, any
+//! behavioural, social or crowd data. With unequal `sensitivity` values the
+//! pair forces are not equal and opposite, so momentum and energy are not
+//! conserved.
+
 use crate::constants::K_COULOMB;
 use crate::electrostatics::{electric_field_point, PointCharge};
 use crate::vector::{distance, Vec3};
@@ -23,20 +30,25 @@ impl Agent {
         }
     }
 
+    /// The point charge `influence_charge` at `position` (sensitivity unused).
     pub fn as_charge(&self) -> PointCharge {
         PointCharge::new(self.position, self.influence_charge)
     }
 
+    /// Coulomb field of this agent at `point`; NaN at its own position.
     pub fn field_at(&self, point: Vec3) -> Vec3 {
         electric_field_point(&self.as_charge(), point)
     }
 
+    /// Force on `self` from `other`: k q_other (q_self · sensitivity_self) / r² r̂.
     pub fn force_from(&self, other: &Agent) -> Vec3 {
         let q1 = PointCharge::new(other.position, other.influence_charge);
         let q2 = PointCharge::new(self.position, self.influence_charge * self.sensitivity);
         crate::electrostatics::coulomb_force(&q1, &q2)
     }
 
+    /// Field at `self.position` from every agent in `agents` whose `id`
+    /// differs from `self.id` (so `self`, and any agent sharing its id, is skipped).
     pub fn total_field(&self, agents: &[Agent]) -> Vec3 {
         let charges: Vec<PointCharge> = agents
             .iter()
@@ -46,17 +58,20 @@ impl Agent {
         crate::electrostatics::electric_field_superposition(&charges, self.position)
     }
 
+    /// Kick: velocity += (influence_charge · sensitivity) · field · dt (unit mass).
     pub fn apply_field(&mut self, field: Vec3, dt: f64) {
         let force = self.influence_charge * self.sensitivity * field;
         self.velocity += force * dt;
     }
 
+    /// Drift: position += velocity · dt.
     pub fn step(&mut self, dt: f64) {
         self.position += self.velocity * dt;
     }
 }
 
-/// Field map for computing combined influence.
+/// A set of agents sampled as point charges. `bounds_min`, `bounds_max` and
+/// `resolution` are stored only; no method reads them.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct FieldMap {
     pub agents: Vec<Agent>,
@@ -75,11 +90,13 @@ impl FieldMap {
         }
     }
 
+    /// Superposed field of all agents at `point` (no exclusion).
     pub fn field_at(&self, point: Vec3) -> Vec3 {
         let charges: Vec<PointCharge> = self.agents.iter().map(|a| a.as_charge()).collect();
         crate::electrostatics::electric_field_superposition(&charges, point)
     }
 
+    /// Superposed potential Σ k qᵢ / rᵢ; ±∞ (or NaN) at an agent's position.
     pub fn potential_at(&self, point: Vec3) -> f64 {
         self.agents
             .iter()
@@ -91,7 +108,9 @@ impl FieldMap {
     }
 }
 
-/// Simulate N-agent interactions.
+/// Advance `steps` steps of semi-implicit Euler with unit mass: every force
+/// is computed from the old positions, then v += F dt, x += v dt. Direct
+/// O(n²) summation per step. Coincident agents produce NaN, which spreads.
 pub fn simulate_agent_interactions(agents: &mut [Agent], dt: f64, steps: usize) {
     for _ in 0..steps {
         let forces: Vec<Vec3> = agents
@@ -118,7 +137,8 @@ pub fn simulate_agent_interactions(agents: &mut [Agent], dt: f64, steps: usize) 
     }
 }
 
-/// Interaction energy between two agents.
+/// Pair energy k q_a q_b / r. Ignores `sensitivity`, so it is the potential
+/// of the simulated forces only when both sensitivities are 1.
 pub fn interaction_energy(a: &Agent, b: &Agent) -> f64 {
     let r = distance(a.position, b.position);
     if r == 0.0 {
@@ -128,7 +148,7 @@ pub fn interaction_energy(a: &Agent, b: &Agent) -> f64 {
     }
 }
 
-/// Total interaction energy.
+/// Sum of [`interaction_energy`] over unordered pairs.
 pub fn total_interaction_energy(agents: &[Agent]) -> f64 {
     let mut energy = 0.0;
     for i in 0..agents.len() {
